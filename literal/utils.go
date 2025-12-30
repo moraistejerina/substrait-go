@@ -275,6 +275,40 @@ func NewIntervalDaysToSecond(days, seconds int32, micros int64, nullable bool) (
 	}, nullable)
 }
 
+// NewIntervalDaysToSecondWithPrecision creates an interval day-to-second literal with an explicit precision.
+//
+// The provided `subseconds` value is interpreted in units of the chosen precision.
+func NewIntervalDaysToSecondWithPrecision(
+	days, seconds int32,
+	subseconds int64,
+	precision types.TimePrecision,
+	nullable bool,
+) (expr.Literal, error) {
+	if precision < types.PrecisionSeconds || precision > types.PrecisionNanoSeconds {
+		return nil, fmt.Errorf("invalid interval day precision %d", precision)
+	}
+
+	nullability := proto.Type_NULLABILITY_REQUIRED
+	if nullable {
+		nullability = proto.Type_NULLABILITY_NULLABLE
+	}
+
+	return &expr.ProtoLiteral{
+		Value: &types.IntervalDayToSecond{
+			Days:       days,
+			Seconds:    seconds,
+			Subseconds: subseconds,
+			PrecisionMode: &proto.Expression_Literal_IntervalDayToSecond_Precision{
+				Precision: precision.ToProtoVal(),
+			},
+		},
+		Type: &types.IntervalDayType{
+			Precision:   precision,
+			Nullability: nullability,
+		},
+	}, nil
+}
+
 func NewUUID(guid uuid.UUID, nullable bool) (expr.Literal, error) {
 	bytes, err := guid.MarshalBinary()
 	if err != nil {

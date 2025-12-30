@@ -400,6 +400,48 @@ func createIntervalDaysLiteralWithNanos(days, seconds int32, nanos int64) *expr.
 	}
 }
 
+func TestNewIntervalDaysToSecondWithPrecision(t *testing.T) {
+	tests := []struct {
+		name       string
+		days       int32
+		seconds    int32
+		subseconds int64
+		precision  types.TimePrecision
+		want       expr.Literal
+		wantErr    assert.ErrorAssertionFunc
+	}{
+		{"micros", 1, 2, 3, types.PrecisionMicroSeconds, createIntervalDaysLiteralWithPrecision(1, 2, 3, types.PrecisionMicroSeconds), assert.NoError},
+		{"nanos", 1, 2, 3, types.PrecisionNanoSeconds, createIntervalDaysLiteralWithPrecision(1, 2, 3, types.PrecisionNanoSeconds), assert.NoError},
+		{"invalid", 0, 0, 0, types.PrecisionUnknown, nil, assert.Error},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := NewIntervalDaysToSecondWithPrecision(tt.days, tt.seconds, tt.subseconds, tt.precision, false)
+			if !tt.wantErr(t, err, fmt.Sprintf("NewIntervalDaysToSecondWithPrecision(%v, %v, %v, %v)", tt.days, tt.seconds, tt.subseconds, tt.precision)) {
+				return
+			}
+			assert.Equalf(t, tt.want, got, "NewIntervalDaysToSecondWithPrecision(%v, %v, %v, %v)", tt.days, tt.seconds, tt.subseconds, tt.precision)
+		})
+	}
+}
+
+func createIntervalDaysLiteralWithPrecision(days, seconds int32, subseconds int64, precision types.TimePrecision) *expr.ProtoLiteral {
+	return &expr.ProtoLiteral{
+		Value: &types.IntervalDayToSecond{
+			Days:       days,
+			Seconds:    seconds,
+			Subseconds: subseconds,
+			PrecisionMode: &proto.Expression_Literal_IntervalDayToSecond_Precision{
+				Precision: precision.ToProtoVal(),
+			},
+		},
+		Type: &types.IntervalDayType{
+			Nullability: proto.Type_NULLABILITY_REQUIRED,
+			Precision:   precision,
+		},
+	}
+}
+
 func TestNewIntervalDaysToSecondFromString(t *testing.T) {
 	tests := []struct {
 		name    string
